@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EventBuilder — Configure Seu Evento</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#c9a84c;--gold2:#e2b84a;--gold-glow:rgba(201,168,76,.22);
+  --dark:#0c0c18;--dark2:#121220;--dark3:#1a1a30;
+  --panel:#15152a;--panel2:#1c1c34;--panel3:#23233e;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+  --text:#eae8f5;--text2:#9b99b8;--text3:#5f5d78;
+  --green:#0ea472;--red:#e84040;--blue:#3d84f5;
+  --canvas-bg:#f2efe9;
+  --sb-w:192px;
+  --top-h:52px;
+  --mob-drawer-h:220px;
+}
+html,body{height:100%;overflow:hidden;background:var(--dark);color:var(--text);
+  font-family:'DM Sans',system-ui,sans-serif;font-size:13px;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100dvh}
+
+/* ─── TOPBAR ─── */
+#topbar{
+  height:var(--top-h);background:var(--dark2);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:8px;
+  flex-shrink:0;z-index:30;
+}
+.logo{font-family:'Playfair Display',serif;font-weight:700;font-size:19px;
+  color:white;white-space:nowrap;letter-spacing:-.3px}
+.logo em{color:var(--gold2);font-style:normal}
+.sep{width:1px;height:20px;background:var(--border2);flex-shrink:0}
+.hotel-name{font-size:11px;color:var(--text2);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.room-chip{background:var(--panel3);border:1px solid var(--border2);
+  border-radius:6px;padding:3px 8px;font-size:11px;color:var(--text);
+  font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.cap-meter{
+  display:flex;align-items:center;gap:7px;
+  background:var(--panel2);border:1px solid var(--border2);
+  border-radius:8px;padding:5px 10px;flex-shrink:0;
+}
+.cap-label{font-size:10px;color:var(--text2);font-weight:500}
+.cap-bar-wrap{width:60px;height:5px;background:rgba(255,255,255,.1);
+  border-radius:3px;overflow:hidden}
+.cap-bar{height:100%;border-radius:3px;transition:width .4s,background .4s}
+.cap-num{font-size:11px;font-weight:700;color:var(--text);min-width:56px}
+.cap-num.warn{color:#f59e0b}
+.cap-num.over{color:var(--red)}
+.cap-num.ok{color:var(--green)}
+.spacer{flex:1}
+.tb-btn{
+  display:flex;align-items:center;gap:5px;
+  padding:6px 10px;border-radius:7px;
+  font-size:11px;font-weight:600;border:none;cursor:pointer;
+  transition:all .15s;font-family:inherit;white-space:nowrap;
+}
+.tb-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.tb-ghost:hover,.tb-ghost:focus{background:var(--panel3);color:var(--text)}
+.tb-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff}
+.tb-gold:hover{transform:translateY(-1px);box-shadow:0 4px 14px var(--gold-glow)}
+.tb-green{background:linear-gradient(135deg,#0a7a52,var(--green));color:#fff}
+.tb-green:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(14,164,114,.3)}
+.tb-red{background:transparent;color:var(--text3);border:1px solid rgba(255,255,255,.06)}
+.tb-red:hover{color:var(--red);border-color:rgba(232,64,64,.3);background:rgba(232,64,64,.07)}
+
+/* ─── MAIN LAYOUT ─── */
+#main{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ─── SIDEBAR (desktop) ─── */
+#sidebar{
+  width:var(--sb-w);min-width:var(--sb-w);
+  background:var(--panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:transform .3s;
+}
+.sb-head{padding:10px 12px 6px;border-bottom:1px solid var(--border)}
+.sb-head h3{font-size:10px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--text3)}
+.sb-tabs{display:flex;padding:6px 8px 0;gap:3px}
+.sb-tab{
+  flex:1;text-align:center;padding:6px 2px;border-radius:6px;
+  font-size:11px;font-weight:600;cursor:pointer;border:none;
+  background:transparent;color:var(--text3);font-family:inherit;transition:all .15s;
+}
+.sb-tab.active{background:var(--panel3);color:var(--text);border:1px solid var(--border2)}
+.sb-tab:not(.active):hover{background:var(--panel2);color:var(--text2)}
+.sb-body{flex:1;overflow-y:auto;padding:6px}
+.sb-body::-webkit-scrollbar{width:3px}
+.sb-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.sb-section{margin-bottom:8px}
+.sb-sec-label{
+  font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--text3);padding:4px;display:flex;align-items:center;gap:5px;
+}
+.sb-sec-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.el-btn{
+  width:100%;display:flex;align-items:center;gap:7px;padding:6px 8px;
+  border-radius:7px;border:1px solid transparent;background:var(--panel2);
+  cursor:pointer;text-align:left;font-family:inherit;
+  transition:all .15s;margin-bottom:2px;
+}
+.el-btn:hover{background:var(--panel3);border-color:var(--border2);transform:translateX(1px)}
+.el-btn:active{transform:translateX(0) scale(.98)}
+.el-icon{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;
+  justify-content:center;font-size:13px;flex-shrink:0}
+.el-info{flex:1;min-width:0}
+.el-name{font-size:11px;font-weight:600;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.el-sub{font-size:10px;color:var(--text3);margin-top:1px}
+.el-btn:hover .el-sub{color:var(--gold)}
+
+/* ─── OBJECT PANEL ─── */
+#obj-panel{
+  border-top:1px solid var(--border);padding:10px 12px;
+  background:var(--panel2);display:none;
+}
+#obj-panel.on{display:block}
+.op-label{font-size:9px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--text3);margin-bottom:3px}
+.op-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op-seats{
+  display:inline-flex;align-items:center;gap:3px;
+  background:rgba(14,164,114,.1);border:1px solid rgba(14,164,114,.22);
+  color:var(--green);font-size:10px;font-weight:700;
+  padding:2px 7px;border-radius:4px;margin-bottom:7px;
+}
+.op-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.op-btn{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 4px;border-radius:7px;border:1px solid var(--border2);
+  background:var(--panel3);cursor:pointer;font-size:9px;font-weight:600;
+  color:var(--text2);font-family:inherit;transition:all .15s;
+}
+.op-btn:hover{background:var(--panel);border-color:var(--gold);color:var(--gold)}
+.op-btn.del:hover{border-color:rgba(232,64,64,.4);color:var(--red);background:rgba(232,64,64,.07)}
+.op-btn .ico{font-size:14px}
+
+/* ─── CANVAS AREA ─── */
+#canvas-area{
+  flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,#22223a 0%,var(--dark) 70%);
+  position:relative;
+}
+#canvas-wrap{
+  position:relative;
+  box-shadow:0 0 0 1px rgba(255,255,255,.05),0 16px 50px rgba(0,0,0,.55);
+  border-radius:4px;overflow:hidden;
+}
+#room-banner{
+  position:absolute;top:0;left:0;right:0;
+  background:linear-gradient(90deg,rgba(12,12,24,.94),rgba(26,26,48,.88));
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--border2);
+  color:var(--text2);font-size:11px;padding:5px 12px;
+  display:flex;align-items:center;justify-content:space-between;z-index:5;
+}
+#room-banner strong{color:var(--text)}
+#cap-overlay{
+  position:absolute;inset:0;z-index:50;pointer-events:none;
+  border:2px solid var(--red);border-radius:4px;
+  box-shadow:inset 0 0 30px rgba(232,64,64,.12);
+  opacity:0;transition:opacity .3s;
+}
+#cap-overlay.show{opacity:1}
+#cap-warning{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(200,40,40,.88);backdrop-filter:blur(8px);
+  color:white;padding:10px 18px;border-radius:10px;font-weight:600;font-size:13px;
+  pointer-events:none;display:none;text-align:center;
+  box-shadow:0 4px 18px rgba(200,40,40,.45);
+}
+#cap-warning.show{display:block}
+#canvas-hint{
+  position:absolute;bottom:10px;right:10px;
+  background:rgba(12,12,24,.8);backdrop-filter:blur(6px);border:1px solid var(--border);
+  border-radius:7px;padding:5px 10px;font-size:10px;color:var(--text3);
+  pointer-events:none;display:flex;gap:10px;
+}
+#canvas-hint span::before{content:'·';margin-right:3px;color:var(--text3)}
+#canvas-hint span:first-child::before{content:''}
+
+/* ─── MOBILE BOTTOM DRAWER ─── */
+#mob-drawer{
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  background:var(--panel);border-top:1px solid var(--border2);
+  z-index:25;transition:transform .3s cubic-bezier(.32,.72,0,1);
+}
+#mob-drawer.open{transform:translateY(0)}
+#mob-drawer.closed{transform:translateY(calc(100% - 48px))}
+#mob-drawer-handle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;height:48px;cursor:pointer;user-select:none;
+}
+.drawer-title{font-size:12px;font-weight:600;color:var(--text2);
+  display:flex;align-items:center;gap:8px}
+.drawer-pill{width:36px;height:4px;background:var(--border2);border-radius:2px}
+#mob-drawer-body{
+  height:var(--mob-drawer-h);overflow-x:auto;overflow-y:hidden;
+  padding:8px 10px 16px;display:flex;gap:6px;align-items:flex-start;
+}
+#mob-drawer-body::-webkit-scrollbar{height:3px}
+#mob-drawer-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.mob-tab-group{display:flex;flex-direction:column;gap:3px;min-width:max-content}
+.mob-tab-label{font-size:9px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--text3);padding:0 4px;margin-bottom:2px}
+.mob-tab-items{display:flex;gap:5px}
+.mob-el-btn{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 6px;border-radius:8px;border:1px solid var(--border2);
+  background:var(--panel2);cursor:pointer;font-family:inherit;
+  transition:all .15s;min-width:60px;max-width:70px;
+}
+.mob-el-btn:active{transform:scale(.95)}
+.mob-el-ico{font-size:20px;line-height:1}
+.mob-el-name{font-size:9px;font-weight:600;color:var(--text2);
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+
+/* ─── ROOM SELECTOR ─── */
+#room-screen{
+  position:fixed;inset:0;z-index:200;
+  background:var(--dark);display:flex;flex-direction:column;
+}
+#room-screen.gone{display:none}
+.rs-header{
+  background:var(--dark2);border-bottom:1px solid var(--border);
+  padding:14px 24px;display:flex;align-items:center;gap:14px;flex-shrink:0;
+}
+.rs-logo{font-family:'Playfair Display',serif;font-weight:700;
+  font-size:22px;color:white;letter-spacing:-.3px}
+.rs-logo em{color:var(--gold2);font-style:normal}
+.rs-hotel{font-size:12px;color:var(--text2)}
+.rs-body{flex:1;overflow-y:auto;padding:24px 20px}
+.rs-body::-webkit-scrollbar{width:4px}
+.rs-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.rs-intro{text-align:center;margin-bottom:28px}
+.rs-intro h1{font-family:'Playfair Display',serif;font-size:34px;font-weight:700;
+  color:white;margin-bottom:6px;line-height:1.15}
+.rs-intro h1 span{color:var(--gold2)}
+.rs-intro p{color:var(--text2);font-size:14px}
+.rooms-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:14px;max-width:1080px;margin:0 auto;
+}
+.room-card{
+  background:var(--panel);border:2px solid var(--border2);border-radius:14px;
+  padding:0;cursor:pointer;transition:all .22s;overflow:hidden;
+}
+.room-card:hover{border-color:rgba(201,168,76,.45);
+  transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+.room-card.sel{border-color:var(--gold2);
+  box-shadow:0 0 0 3px var(--gold-glow),0 8px 28px rgba(0,0,0,.35)}
+.room-card-img{
+  height:120px;overflow:hidden;position:relative;
+  background:linear-gradient(135deg,var(--panel2),var(--panel3));
+}
+.room-mini-canvas{width:100%;height:100%;display:block}
+.room-card-body{padding:12px 14px}
+.room-card h3{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;
+  color:white;margin-bottom:3px}
+.room-card p{font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:8px}
+.room-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+.rs-stat{background:var(--panel2);border-radius:6px;padding:5px 3px;text-align:center}
+.rs-sv{font-size:12px;font-weight:700;color:white}
+.rs-sk{font-size:9px;color:var(--text3)}
+.room-tags{display:flex;flex-wrap:wrap;gap:3px}
+.room-tag{font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border2);
+  color:var(--text2);padding:2px 6px;border-radius:99px}
+.room-sel-badge{
+  position:absolute;top:8px;right:8px;
+  background:var(--gold2);color:#fff;font-size:10px;font-weight:700;
+  padding:2px 7px;border-radius:99px;display:none;
+}
+.room-card.sel .room-sel-badge{display:block}
+.rs-footer{
+  background:var(--dark2);border-top:1px solid var(--border);
+  padding:12px 24px;display:flex;justify-content:flex-end;
+  align-items:center;gap:10px;flex-shrink:0;
+}
+.rs-sel-info{font-size:12px;color:var(--text2)}
+.rs-sel-info strong{color:var(--text)}
+
+/* ─── TUTORIAL ─── */
+#tutorial{position:fixed;inset:0;z-index:300;pointer-events:none;display:none}
+#tutorial.on{display:block}
+.tut-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.68);
+  backdrop-filter:blur(2px);pointer-events:all}
+.tut-card{
+  position:absolute;background:var(--panel2);border:1px solid var(--border2);
+  border-radius:14px;padding:18px 20px;max-width:290px;pointer-events:all;
+  box-shadow:0 8px 36px rgba(0,0,0,.6);
+  animation:tutPop .28s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes tutPop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+.tut-step{font-size:9px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--gold);margin-bottom:7px}
+.tut-icon{font-size:26px;margin-bottom:8px;display:block}
+.tut-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;
+  color:white;margin-bottom:7px}
+.tut-text{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:14px}
+.tut-btns{display:flex;gap:7px}
+.tut-skip{background:transparent;border:1px solid var(--border2);color:var(--text3);
+  padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600}
+.tut-skip:hover{color:var(--text)}
+.tut-next{flex:1;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#fff;padding:6px 10px;border-radius:7px;border:none;cursor:pointer;
+  font-family:inherit;font-size:12px;font-weight:700}
+.tut-highlight{position:absolute;border-radius:8px;
+  box-shadow:0 0 0 3px var(--gold),0 0 0 7px var(--gold-glow);
+  pointer-events:none;transition:all .3s}
+.tut-dots{display:flex;gap:4px;margin-bottom:12px}
+.tut-dot{width:5px;height:5px;border-radius:50%;background:var(--border2)}
+.tut-dot.a{background:var(--gold)}
+
+/* ─── MODALS ─── */
+.modal-back{
+  position:fixed;inset:0;z-index:400;
+  background:rgba(0,0,0,.68);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:14px;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-back.on{opacity:1;pointer-events:all}
+.modal{
+  background:var(--panel);border:1px solid var(--border2);border-radius:18px;
+  width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;
+  transform:scale(.95);transition:transform .2s;
+  box-shadow:0 18px 50px rgba(0,0,0,.7);
+}
+.modal::-webkit-scrollbar{width:4px}
+.modal::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.modal-back.on .modal{transform:scale(1)}
+.modal-hd{padding:18px 18px 0;display:flex;align-items:flex-start;gap:10px;position:relative}
+.m-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:18px;flex-shrink:0}
+.m-title{font-family:'Playfair Display',serif;font-size:19px;font-weight:600;
+  color:white;margin-bottom:2px}
+.m-sub{font-size:11px;color:var(--text2)}
+.m-close{
+  position:absolute;top:0;right:0;width:30px;height:30px;border-radius:50%;
+  background:var(--panel3);border:1px solid var(--border2);color:var(--text3);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+.m-close:hover{color:var(--text);background:var(--panel2)}
+.modal-bd{padding:14px 18px 18px}
+.f-row{margin-bottom:8px}
+.f-row input,.f-row select,.f-row textarea{
+  width:100%;padding:10px 11px;background:var(--panel2);border:1px solid var(--border2);
+  border-radius:8px;font-size:12px;font-family:inherit;outline:none;color:var(--text);
+  transition:border-color .15s,box-shadow .15s;
+  -webkit-appearance:none;
+}
+.f-row input::placeholder,.f-row textarea::placeholder{color:var(--text3)}
+.f-row input:focus,.f-row select:focus,.f-row textarea:focus{
+  border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow)}
+.f-row select option{background:var(--panel2)}
+.f-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.f-textarea{resize:none}
+.wa-btn{
+  width:100%;padding:12px;background:linear-gradient(135deg,#128c7e,#25d366);
+  border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
+  font-family:inherit;transition:all .15s;margin-top:5px;
+}
+.wa-btn:hover{transform:translateY(-1px);box-shadow:0 5px 18px rgba(37,211,102,.38)}
+.f-hint{font-size:10px;color:var(--text3);text-align:center;margin-top:7px}
+.share-url-wrap{display:flex;gap:7px;margin-bottom:9px}
+.share-url{
+  flex:1;padding:8px 11px;background:var(--panel2);border:1px solid var(--border2);
+  border-radius:8px;font-size:11px;font-family:monospace;color:var(--text2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.copy-btn{
+  padding:8px 12px;background:var(--panel3);border:1px solid var(--border2);
+  border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;
+  font-family:inherit;color:var(--text);transition:all .15s;white-space:nowrap;
+}
+.copy-btn:hover{background:var(--panel2);border-color:var(--gold);color:var(--gold)}
+.copy-btn.done{background:rgba(14,164,114,.1);border-color:rgba(14,164,114,.35);color:var(--green)}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat-box{background:var(--panel2);border:1px solid var(--border2);
+  border-radius:9px;padding:10px;text-align:center}
+.stat-v{font-size:20px;font-weight:800;color:white}
+.stat-v.ok{color:var(--green)}
+.stat-v.gold{color:var(--gold2)}
+.stat-k{font-size:10px;color:var(--text3);margin-top:2px}
+.wa-preview{
+  background:#111;border-radius:9px;padding:9px;margin:8px 0;
+}
+.wa-bubble{
+  background:#1b4332;border-radius:8px 8px 0 8px;padding:9px 11px;
+  font-size:11px;color:#e2e8f0;line-height:1.7;white-space:pre-line;
+  max-height:110px;overflow-y:auto;font-family:'DM Sans',system-ui;
+}
+.wa-bubble::-webkit-scrollbar{width:3px}
+.wa-bubble::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
+.success-wrap{text-align:center;padding:6px 0 2px}
+.success-ico{font-size:44px;margin-bottom:8px}
+.success-t{font-family:'Playfair Display',serif;font-size:22px;font-weight:600;
+  color:white;margin-bottom:5px}
+.success-s{font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.5}
+
+/* ─── TOAST ─── */
+#toast{
+  position:fixed;top:14px;right:14px;z-index:9999;
+  background:var(--panel2);border:1px solid var(--border2);color:var(--text);
+  padding:10px 14px;border-radius:9px;font-size:12px;font-weight:500;
+  box-shadow:0 4px 18px rgba(0,0,0,.5);
+  transform:translateX(calc(100% + 20px));transition:transform .32s cubic-bezier(.34,1.56,.64,1);
+  display:flex;align-items:center;gap:7px;max-width:260px;
+}
+#toast.show{transform:translateX(0)}
+#toast .t-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* ─── ANIMS ─── */
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.shake{animation:shake .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:640px){
+  .logo{font-size:16px}
+  .hotel-name{display:none}
+  .sep{display:none}
+  .cap-label{display:none}
+  .cap-bar-wrap{width:44px}
+  .tb-btn span.label{display:none}
+  .tb-ghost.tut-tb{display:none}
+  .tb-red .label{display:none}
+  #topbar{padding:0 8px;gap:5px}
+  #sidebar{display:none}
+  #mob-drawer{display:block}
+  #canvas-hint{display:none}
+  .rs-intro h1{font-size:26px}
+  .rooms-grid{grid-template-columns:1fr}
+  .rs-header{padding:12px 16px}
+  .rs-footer{padding:10px 16px}
+  .rs-body{padding:16px}
+  #obj-panel{display:none!important}
+}
+@media(min-width:641px){
+  #mob-drawer{display:none!important}
+}
+
+/* scrollbar global */
+*::-webkit-scrollbar{width:4px;height:4px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOP BAR -->
+<header id="topbar">
+  <div class="logo">Event<em>Builder</em></div>
+  <span class="sep"></span>
+  <span class="hotel-name">Grand Palace Hotel</span>
+  <span class="sep"></span>
+  <div class="room-chip" id="tb-room">— escolha a sala —</div>
+  <div class="spacer"></div>
+  <div class="cap-meter" id="cap-meter">
+    <span class="cap-label">Capacidade</span>
+    <div class="cap-bar-wrap"><div class="cap-bar" id="cap-bar" style="width:0%;background:var(--green)"></div></div>
+    <span class="cap-num ok" id="cap-txt">0 / 0</span>
+  </div>
+  <button class="tb-btn tb-ghost tut-tb" onclick="openTutorial()">❓ <span class="label">Tutorial</span></button>
+  <button class="tb-btn tb-ghost" onclick="undo()" title="Desfazer (Ctrl+Z)">↩</button>
+  <button class="tb-btn tb-red" onclick="resetRoom()">⟳ <span class="label">Reiniciar</span></button>
+  <span class="sep"></span>
+  <button class="tb-btn tb-green" onclick="openLead()">💬 <span class="label">WhatsApp</span></button>
+  <button class="tb-btn tb-gold" onclick="saveShare()">↗ <span class="label">Compartilhar</span></button>
+</header>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- SIDEBAR DESKTOP -->
+  <aside id="sidebar">
+    <div class="sb-head">
+      <h3>Elementos</h3>
+    </div>
+    <div class="sb-tabs" id="sb-tabs">
+      <button class="sb-tab active" data-tab="mobile" onclick="sbTab('mobile',this)">🪑</button>
+      <button class="sb-tab" data-tab="audio" onclick="sbTab('audio',this)">🔊</button>
+      <button class="sb-tab" data-tab="light" onclick="sbTab('light',this)">💡</button>
+      <button class="sb-tab" data-tab="struct" onclick="sbTab('struct',this)">🏛️</button>
+    </div>
+    <div class="sb-body" id="sb-body"></div>
+    <div id="obj-panel">
+      <div class="op-label">Selecionado</div>
+      <div class="op-name" id="op-name">—</div>
+      <div id="op-seats" class="op-seats" style="display:none">0 assentos</div>
+      <div class="op-btns">
+        <button class="op-btn" onclick="rotSel()"><span class="ico">↻</span>Girar</button>
+        <button class="op-btn" onclick="dupSel()"><span class="ico">⎘</span>Copiar</button>
+        <button class="op-btn del" onclick="delSel()"><span class="ico">✕</span>Apagar</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CANVAS AREA -->
+  <div id="canvas-area">
+    <div id="canvas-wrap">
+      <div id="room-banner">
+        <span id="rb-left">Selecione uma sala para começar</span>
+        <span id="rb-right"></span>
+      </div>
+      <canvas id="c"></canvas>
+      <div id="cap-overlay"></div>
+      <div id="cap-warning">🚫 Limite atingido!<br><small>Remova elementos ou mude de sala</small></div>
+    </div>
+    <div id="canvas-hint">
+      <span>Clique p/ selecionar</span>
+      <span>Del p/ apagar</span>
+      <span>Scroll p/ zoom</span>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM DRAWER -->
+<div id="mob-drawer" class="closed">
+  <div id="mob-drawer-handle" onclick="toggleDrawer()">
+    <div class="drawer-title">
+      <span>⬆️</span>
+      <span id="drawer-label">Elementos — toque para adicionar</span>
+    </div>
+    <div class="drawer-pill"></div>
+  </div>
+  <div id="mob-drawer-body"></div>
+</div>
+
+</div><!-- /app -->
+
+<!-- ROOM SELECTOR -->
+<div id="room-screen">
+  <div class="rs-header">
+    <div class="rs-logo">Event<em>Builder</em></div>
+    <div class="rs-hotel">Grand Palace Hotel · Configurador de Eventos</div>
+  </div>
+  <div class="rs-body">
+    <div class="rs-intro">
+      <h1>Monte o Layout do Seu <span>Evento</span></h1>
+      <p>Escolha o espaço e personalize com arrastar e soltar</p>
+    </div>
+    <div class="rooms-grid" id="rooms-grid"></div>
+  </div>
+  <div class="rs-footer">
+    <span class="rs-sel-info" id="rs-sel-info">Nenhuma sala selecionada</span>
+    <button class="tb-btn tb-gold" id="rs-start-btn" onclick="startEditor()" disabled style="padding:9px 22px;font-size:13px">
+      Montar Layout →
+    </button>
+  </div>
+</div>
+
+<!-- TUTORIAL -->
+<div id="tutorial">
+  <div class="tut-backdrop" onclick="tutNext()"></div>
+  <div id="tut-highlight" class="tut-highlight" style="display:none"></div>
+  <div class="tut-card" id="tut-card">
+    <div class="tut-dots" id="tut-dots"></div>
+    <div class="tut-step" id="tut-step">Passo 1 de 5</div>
+    <span class="tut-icon" id="tut-icon">🎨</span>
+    <div class="tut-title" id="tut-title">Bem-vindo!</div>
+    <div class="tut-text" id="tut-text"></div>
+    <div class="tut-btns">
+      <button class="tut-skip" onclick="closeTutorial()">Pular</button>
+      <button class="tut-next" onclick="tutNext()" id="tut-next-btn">Próximo →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="modal-back" id="share-modal">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="m-icon" style="background:linear-gradient(135deg,#16163a,#2a2a5a)">↗</div>
+      <div><div class="m-title">Layout Salvo!</div><div class="m-sub">Compartilhe o link do seu evento</div></div>
+      <button class="m-close" onclick="closeModal('share-modal')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="stat-row" id="share-stats"></div>
+      <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:5px">Link do layout</div>
+      <div class="share-url-wrap">
+        <div class="share-url" id="share-url-txt">—</div>
+        <button class="copy-btn" id="copy-btn" onclick="copyUrl()">📋 Copiar</button>
+      </div>
+      <a id="share-view-a" href="#" target="_blank" style="font-size:11px;color:var(--gold);display:inline-flex;align-items:center;gap:4px;margin-bottom:10px;text-decoration:none">↗ Visualizar como cliente</a>
+      <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:5px">Mensagem WhatsApp</div>
+      <div class="wa-preview"><div class="wa-bubble" id="wa-prev-txt"></div></div>
+      <button class="wa-btn" id="share-wa-btn" style="margin-top:10px">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Enviar para o Hotel via WhatsApp
+      </button>
+      <button onclick="closeModal('share-modal');openLead()" style="width:100%;margin-top:7px;padding:9px;background:var(--panel2);border:1px solid var(--border2);border-radius:9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:var(--text)">
+        Preencher formulário completo
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- LEAD MODAL -->
+<div class="modal-back" id="lead-modal">
+  <div class="modal">
+    <div class="modal-hd" style="background:linear-gradient(135deg,#0a2a1a,#0c3822)">
+      <div class="m-icon" style="background:rgba(37,211,102,.15)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      </div>
+      <div><div class="m-title" style="color:white">Solicitar Orçamento</div><div class="m-sub" style="color:#86efac">Via WhatsApp · Resposta em minutos</div></div>
+      <button class="m-close" onclick="closeModal('lead-modal')" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.1);color:white">✕</button>
+    </div>
+    <div class="modal-bd" id="lead-form-wrap">
+      <div id="lead-room-tag" style="background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.22);border-radius:8px;padding:8px 11px;margin-bottom:10px;font-size:11px;color:var(--text2)"></div>
+      <div class="f-row"><input type="text" id="f-name" placeholder="Seu nome completo *" autocomplete="name" /></div>
+      <div class="f-row"><input type="tel" id="f-phone" placeholder="WhatsApp com DDD * (ex: 11999999999)" autocomplete="tel" /></div>
+      <div class="f-row"><input type="email" id="f-email" placeholder="E-mail (opcional)" autocomplete="email" /></div>
+      <div class="f-row"><input type="text" id="f-co" placeholder="Empresa (opcional)" /></div>
+      <div class="f-grid">
+        <div class="f-row"><input type="date" id="f-date" /></div>
+        <div class="f-row"><input type="number" id="f-guests" placeholder="Nº convidados" min="1" /></div>
+      </div>
+      <div class="f-row">
+        <select id="f-type">
+          <option value="">Tipo de evento...</option>
+          <option>Casamento</option><option>Congresso</option>
+          <option>Jantar Corporativo</option><option>Workshop</option>
+          <option>Coquetel</option><option>Formatura</option>
+          <option>Aniversário</option><option>Lançamento de Produto</option><option>Outro</option>
+        </select>
+      </div>
+      <div class="f-row"><textarea class="f-textarea" id="f-msg" rows="2" placeholder="Observações ou dúvidas (opcional)"></textarea></div>
+      <button class="wa-btn" onclick="submitLead()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Enviar via WhatsApp
+      </button>
+      <p class="f-hint">Seus dados são usados apenas para contato do hotel. Sem spam.</p>
+    </div>
+    <div class="modal-bd" id="lead-success" style="display:none">
+      <div class="success-wrap">
+        <div class="success-ico">🎉</div>
+        <div class="success-t">Solicitação Enviada!</div>
+        <div class="success-s">O layout foi salvo e o hotel receberá suas informações via WhatsApp.</div>
+        <div id="suc-room-info" style="background:var(--panel2);border:1px solid var(--border2);border-radius:9px;padding:10px;margin-bottom:14px;font-size:11px;color:var(--text2);text-align:left"></div>
+        <button class="wa-btn" id="suc-wa-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          Abrir WhatsApp
+        </button>
+        <button onclick="closeModal('lead-modal')" style="margin-top:8px;background:none;border:none;cursor:pointer;color:var(--text3);font-family:inherit;font-size:12px">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><div class="t-dot" id="t-dot"></div><span id="t-txt"></span></div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+const HOTEL = { name:'Grand Palace Hotel & Resort', whatsapp:'5511999990001' };
+let CW = 800, CH = 520;
+
+// ═══════════════════════════════════════════════
+// ROOMS
+// ═══════════════════════════════════════════════
+const ROOMS = [
+  {
+    id:'imperial', name:'Salão Imperial', cap:500, w:30, h:20, price:1200,
+    desc:'Salão principal com pé direito duplo — ideal para casamentos e grandes eventos.',
+    amenities:['Ar-condicionado','Projetor 4K','Som profissional','Camarim'],
+    color:'#c9a84c',
+    preset: buildImperialPreset,
+  },
+  {
+    id:'versailles', name:'Sala Versailles', cap:150, w:15, h:12, price:480,
+    desc:'Ambiente elegante para conferências, jantares executivos e eventos médios.',
+    amenities:['Ar-condicionado','Projetor','Flip chart','Coffee break'],
+    color:'#7c6d8a',
+    preset: buildVersaillesPreset,
+  },
+  {
+    id:'terrace', name:'Terraço Panorâmico', cap:200, w:25, h:15, price:800,
+    desc:'Espaço ao ar livre com vista para a cidade — coquetéis e eventos informais.',
+    amenities:['Vista panorâmica','Bar fixo','Iluminação especial','Tendas'],
+    color:'#4a7c6a',
+    preset: buildTerracePreset,
+  },
+  {
+    id:'exec', name:'Sala Executiva', cap:40, w:10, h:8, price:320,
+    desc:'Sala íntima para reuniões de diretoria, workshops e treinamentos.',
+    amenities:['TV 75"','Lousa digital','Wi-Fi 1Gbps','Mesas modulares'],
+    color:'#4a6c8a',
+    preset: buildExecPreset,
+  },
+];
+
+// ═══════════════════════════════════════════════
+// ELEMENT CATEGORIES
+// ═══════════════════════════════════════════════
+const CATS = {
+  mobile:{
+    label:'Móveis & Mesas', icon:'🪑',
+    items:[
+      {id:'rt6', icon:'⭕',name:'Mesa Redonda 6',sub:'6 assentos',seats:6,color:'#b8960c',draw:drawRT,r:36},
+      {id:'rt8', icon:'⭕',name:'Mesa Redonda 8',sub:'8 assentos',seats:8,color:'#b8960c',draw:drawRT,r:44},
+      {id:'rt10',icon:'⭕',name:'Mesa Redonda 10',sub:'10 assentos',seats:10,color:'#b8960c',draw:drawRT,r:54},
+      {id:'rect',icon:'▭',name:'Mesa Retangular',sub:'8 assentos',seats:8,color:'#b8960c',draw:drawRect,rw:120,rh:60},
+      {id:'long',icon:'▬',name:'Mesa Diretoria',sub:'14 assentos',seats:14,color:'#b8960c',draw:drawRect,rw:200,rh:65},
+      {id:'chair',icon:'🪑',name:'Cadeira avulsa',sub:'1 assento',seats:1,color:'#4a4a6a',draw:drawChair},
+      {id:'stage',icon:'🎭',name:'Palco',sub:'sem assentos',seats:0,color:'#1e293b',draw:drawStage},
+      {id:'podium',icon:'🎤',name:'Púlpito',sub:'sem assentos',seats:0,color:'#2d3748',draw:drawPodium},
+      {id:'dance',icon:'💃',name:'Pista de Dança',sub:'sem assentos',seats:0,color:'#374151',draw:drawDance},
+      {id:'bar',  icon:'🍾',name:'Bar / Buffet',sub:'sem assentos',seats:0,color:'#78350f',draw:drawBar},
+    ]
+  },
+  audio:{
+    label:'Áudio & Som', icon:'🔊',
+    items:[
+      {id:'pa_main',icon:'🔊',name:'Caixa Principal',sub:'PA principal',seats:0,color:'#1e293b',draw:drawSpeaker,big:true},
+      {id:'pa_side',icon:'🔉',name:'Caixa Lateral',sub:'Fill lateral',seats:0,color:'#1e293b',draw:drawSpeaker,big:false},
+      {id:'sub',   icon:'🔈',name:'Subwoofer',sub:'Graves',seats:0,color:'#0f172a',draw:drawSub},
+      {id:'monitor',icon:'📡',name:'Monitor Palco',sub:'Retorno artista',seats:0,color:'#1e293b',draw:drawMonitor},
+      {id:'console',icon:'🎚️',name:'Mesa de Som',sub:'Console áudio',seats:0,color:'#0f172a',draw:drawConsole},
+      {id:'mic_stand',icon:'🎤',name:'Microfone',sub:'Pedestal',seats:0,color:'#374151',draw:drawMicStand},
+      {id:'dj_booth',icon:'🎧',name:'Booth do DJ',sub:'Setup DJ',seats:0,color:'#0f172a',draw:drawDJBooth},
+    ]
+  },
+  light:{
+    label:'Iluminação & LED', icon:'💡',
+    items:[
+      {id:'led_wall', icon:'📺',name:'Painel LED',sub:'Backdrop LED',seats:0,color:'#1a1a3e',draw:drawLEDWall},
+      {id:'led_strip',icon:'〰️',name:'Faixa LED',sub:'Strip LED',seats:0,color:'#1a1a3e',draw:drawLEDStrip},
+      {id:'moving',   icon:'🔦',name:'Moving Head',sub:'Robô de luz',seats:0,color:'#2d1a4e',draw:drawMoving},
+      {id:'par',      icon:'💡',name:'Par LED',sub:'Ilum. ambiente',seats:0,color:'#1a2a1e',draw:drawPar},
+      {id:'gobo',     icon:'🌀',name:'Gobo / Projetor',sub:'Gobo rotativo',seats:0,color:'#1e2a4e',draw:drawGobo},
+      {id:'laser',    icon:'✨',name:'Laser Show',sub:'Efeito laser',seats:0,color:'#0f0f2e',draw:drawLaser},
+      {id:'screen',   icon:'📽️',name:'Tela de Projeção',sub:'Rear/Front',seats:0,color:'#1e1e2e',draw:drawScreen},
+      {id:'trelica',  icon:'🏗️',name:'Treliça de Luz',sub:'Grid aéreo',seats:0,color:'#1a1a2e',draw:drawTrelica},
+    ]
+  },
+  struct:{
+    label:'Estrutura & Decor', icon:'🏛️',
+    items:[
+      {id:'plant',  icon:'🌿',name:'Planta Decorativa',sub:'Arranjo verde',seats:0,color:'#14532d',draw:drawPlant},
+      {id:'pillar', icon:'🏛️',name:'Coluna',sub:'Pilar decorativo',seats:0,color:'#475569',draw:drawPillar},
+      {id:'arch',   icon:'🌸',name:'Arco Floral',sub:'Entrada/altar',seats:0,color:'#7f1d1d',draw:drawArch},
+      {id:'photo',  icon:'📸',name:'Cabine de Fotos',sub:'Foto booth',seats:0,color:'#1c1c3e',draw:drawPhotoBooth},
+      {id:'recep',  icon:'🎪',name:'Mesa Recepção',sub:'Boas-vindas',seats:0,color:'#7c3d00',draw:drawReception},
+      {id:'wall',   icon:'🧱',name:'Parede/Divisória',sub:'Biombo',seats:0,color:'#374151',draw:drawWall},
+      {id:'carpet', icon:'▰',name:'Tapete',sub:'Runner',seats:0,color:'#4c1d95',draw:drawCarpet},
+      {id:'exit',   icon:'🚪',name:'Saída/Entrada',sub:'Porta',seats:0,color:'#1e293b',draw:drawDoor},
+    ]
+  }
+};
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let canvas = null;
+let selRoom = null;
+let histStack = [];
+let savedToken = null;
+let isModified = false;
+let drawerOpen = false;
+let isMobile = () => window.innerWidth <= 640;
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  calcCanvasDims();
+  buildSidebar('mobile');
+  buildMobileDrawer();
+  buildRoomCards();
+  initCanvas();
+  setupKeys();
+  setupResize();
+});
+
+function calcCanvasDims() {
+  const mob = isMobile();
+  const topH = 52;
+  const drawerH = mob ? 48 : 0;
+  const sbW = mob ? 0 : 192;
+  CW = Math.max(300, window.innerWidth - sbW - 2);
+  CH = Math.max(260, window.innerHeight - topH - drawerH - 2);
+}
+
+function setupResize() {
+  window.addEventListener('resize', debounce(() => {
+    calcCanvasDims();
+    if (canvas) {
+      canvas.setDimensions({width: CW, height: CH});
+      redrawGrid();
+      canvas.renderAll();
+    }
+  }, 200));
+}
+
+// ═══════════════════════════════════════════════
+// CANVAS INIT
+// ═══════════════════════════════════════════════
+function initCanvas() {
+  canvas = new fabric.Canvas('c', {
+    width: CW, height: CH,
+    backgroundColor: '#f2efe9',
+    selection: true,
+    preserveObjectStacking: true,
+    enableRetinaScaling: true,
+  });
+  redrawGrid();
+  canvas.on('selection:created', onSel);
+  canvas.on('selection:updated', onSel);
+  canvas.on('selection:cleared', () => {
+    document.getElementById('obj-panel').classList.remove('on');
+  });
+  canvas.on('object:modified', () => { saveHist(); checkCap(); isModified = true; });
+  canvas.on('object:added', debounce(() => { checkCap(); isModified = true; }, 80));
+  canvas.on('object:removed', debounce(() => { checkCap(); saveHist(); isModified = true; }, 80));
+
+  // Pinch zoom on mobile
+  let pinchDist = null;
+  canvas.on('touch:gesture', (opt) => {
+    const e = opt.e;
+    if (e.touches && e.touches.length === 2) {
+      const t1 = e.touches[0], t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      if (pinchDist !== null) {
+        let zoom = canvas.getZoom() * (dist / pinchDist);
+        zoom = Math.min(Math.max(zoom, 0.3), 3);
+        canvas.zoomToPoint({
+          x: (t1.clientX + t2.clientX) / 2,
+          y: (t1.clientY + t2.clientY) / 2
+        }, zoom);
+      }
+      pinchDist = dist;
+    }
+  });
+  canvas.on('touch:end', () => { pinchDist = null; });
+
+  // Mouse wheel zoom
+  canvas.on('mouse:wheel', (opt) => {
+    const delta = opt.e.deltaY;
+    let zoom = canvas.getZoom() * (0.999 ** delta);
+    zoom = Math.min(Math.max(zoom, 0.3), 3);
+    canvas.zoomToPoint({ x: opt.e.offsetX, y: opt.e.offsetY }, zoom);
+    opt.e.preventDefault();
+    opt.e.stopPropagation();
+  });
+
+  // Panning on mobile with one finger (when not selecting)
+  let isPanning = false, lastPos = null;
+  canvas.on('touch:drag', (opt) => {
+    if (!opt.e.touches || opt.e.touches.length !== 1) return;
+    const t = opt.e.touches[0];
+    if (!lastPos) { lastPos = { x: t.clientX, y: t.clientY }; return; }
+    // Only pan if no active object
+    if (!canvas.getActiveObject()) {
+      const dx = t.clientX - lastPos.x;
+      const dy = t.clientY - lastPos.y;
+      canvas.relativePan({ x: dx, y: dy });
+    }
+    lastPos = { x: t.clientX, y: t.clientY };
+  });
+  canvas.on('touch:end', () => { lastPos = null; });
+
+  saveHist();
+}
+
+function redrawGrid() {
+  canvas.getObjects().filter(o => o._isGrid).forEach(o => canvas.remove(o));
+  const g = 22, w = CW, h = CH;
+  for (let x = g; x < w; x += g) {
+    const l = new fabric.Line([x,0,x,h],{stroke:'#ddd8cf',strokeWidth:.5,selectable:false,evented:false,excludeFromExport:true});
+    l._isGrid = true;
+    canvas.add(l);
+    canvas.sendToBack(l);
+  }
+  for (let y = g; y < h; y += g) {
+    const l = new fabric.Line([0,y,w,y],{stroke:'#ddd8cf',strokeWidth:.5,selectable:false,evented:false,excludeFromExport:true});
+    l._isGrid = true;
+    canvas.add(l);
+    canvas.sendToBack(l);
+  }
+  canvas.renderAll();
+}
+
+// ═══════════════════════════════════════════════
+// MOBILE DRAWER
+// ═══════════════════════════════════════════════
+function buildMobileDrawer() {
+  const body = document.getElementById('mob-drawer-body');
+  body.innerHTML = '';
+  Object.entries(CATS).forEach(([key, cat]) => {
+    const group = document.createElement('div');
+    group.className = 'mob-tab-group';
+    group.innerHTML = `<div class="mob-tab-label">${cat.icon} ${cat.label}</div>`;
+    const row = document.createElement('div');
+    row.className = 'mob-tab-items';
+    cat.items.forEach(def => {
+      const btn = document.createElement('button');
+      btn.className = 'mob-el-btn';
+      btn.innerHTML = `<span class="mob-el-ico">${def.icon}</span><span class="mob-el-name">${def.name}</span>`;
+      btn.onclick = () => { addEl(def); drawerOpen && toggleDrawer(); };
+      row.appendChild(btn);
+    });
+    group.appendChild(row);
+    body.appendChild(group);
+  });
+}
+
+function toggleDrawer() {
+  drawerOpen = !drawerOpen;
+  const d = document.getElementById('mob-drawer');
+  d.classList.toggle('open', drawerOpen);
+  d.classList.toggle('closed', !drawerOpen);
+}
+
+// ═══════════════════════════════════════════════
+// ROOM CARDS
+// ═══════════════════════════════════════════════
+function buildRoomCards() {
+  const grid = document.getElementById('rooms-grid');
+  grid.innerHTML = '';
+  ROOMS.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'room-card';
+    card.id = 'rc-' + r.id;
+    card.innerHTML = `
+      <div class="room-card-img" style="background:linear-gradient(135deg,${r.color}22,${r.color}44)">
+        <canvas id="mini-${r.id}" class="room-mini-canvas"></canvas>
+        <div class="room-sel-badge" id="sel-badge-${r.id}">✓ Selecionada</div>
+      </div>
+      <div class="room-card-body">
+        <h3>${r.name}</h3>
+        <p>${r.desc}</p>
+        <div class="room-stats">
+          <div class="rs-stat"><div class="rs-sv">${r.cap}</div><div class="rs-sk">pessoas</div></div>
+          <div class="rs-stat"><div class="rs-sv">${r.w}×${r.h}m</div><div class="rs-sk">dimensões</div></div>
+          <div class="rs-stat"><div class="rs-sv">R$${r.price.toLocaleString('pt-BR')}</div><div class="rs-sk">/hora</div></div>
+        </div>
+        <div class="room-tags">${r.amenities.slice(0,4).map(a=>`<span class="room-tag">✓ ${a}</span>`).join('')}</div>
+      </div>
+    `;
+    card.onclick = () => selectRoom(r);
+    grid.appendChild(card);
+    setTimeout(() => drawMiniPreview(r), 120);
+  });
+}
+
+function drawMiniPreview(room) {
+  const cvs = document.getElementById('mini-' + room.id);
+  if (!cvs) return;
+  const parent = cvs.parentElement;
+  cvs.width = parent.offsetWidth || 260;
+  cvs.height = 120;
+  try {
+    const mc = new fabric.StaticCanvas(cvs, { width: cvs.width, height: 120, backgroundColor: room.color + '11' });
+    const objs = room.preset(cvs.width, 120, true);
+    objs.forEach(o => mc.add(o));
+    mc.renderAll();
+  } catch(e) { /* ignore mini preview errors */ }
+}
+
+function selectRoom(room) {
+  selRoom = room;
+  ROOMS.forEach(r => {
+    document.getElementById('rc-' + r.id).classList.toggle('sel', r.id === room.id);
+  });
+  document.getElementById('rs-sel-info').innerHTML = `Sala: <strong>${room.name}</strong> · ${room.cap} pessoas máx.`;
+  document.getElementById('rs-start-btn').disabled = false;
+}
+
+function startEditor() {
+  if (!selRoom) return;
+  document.getElementById('room-screen').classList.add('gone');
+  document.getElementById('tb-room').textContent = selRoom.name;
+  document.getElementById('rb-left').innerHTML = `<strong>${selRoom.name}</strong> · ${selRoom.w}m × ${selRoom.h}m`;
+  document.getElementById('rb-right').textContent = `Máx. ${selRoom.cap} pessoas`;
+  loadPreset();
+  updateCapUI();
+  if (!localStorage.getItem('eb_tutdone')) {
+    setTimeout(openTutorial, 700);
+  } else {
+    toast('Layout padrão carregado! Edite à vontade.', 'gold');
+  }
+}
+
+function loadPreset() {
+  clearCanvasKeepGrid();
+  const objs = selRoom.preset(CW, CH, false);
+  objs.forEach(o => canvas.add(o));
+  canvas.renderAll();
+  saveHist();
+  checkCap();
+  isModified = false;
+}
+
+function clearCanvasKeepGrid() {
+  const grid = canvas.getObjects().filter(o => o._isGrid);
+  canvas.clear();
+  canvas.setBackgroundColor('#f2efe9', () => {});
+  grid.forEach(o => { canvas.add(o); canvas.sendToBack(o); });
+}
+
+// ═══════════════════════════════════════════════
+// MAKE GROUP HELPER (for presets)
+// ═══════════════════════════════════════════════
+function makeGroup(objs, props) {
+  const g = new fabric.Group(objs, {
+    originX:'center', originY:'center',
+    selectable:true, hasControls:true, hasBorders:true, lockScalingFlip:true,
+    ...props,
+  });
+  g.elType = props.elType || 'unknown';
+  g.seats = props.seats || 0;
+  g.elLabel = props.elLabel || 'Elemento';
+  return g;
+}
+
+// ═══════════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════════
+function buildImperialPreset(W, H, mini) {
+  const s = mini ? 0.38 : 1;
+  const objs = [];
+  const cx = W / 2;
+
+  objs.push(makeGroup([
+    new fabric.Rect({width:220*s,height:75*s,fill:'#1e293b',stroke:'#334155',strokeWidth:1.5,rx:4}),
+    new fabric.Text('PALCO',{fontSize:12*s,fill:'#94a3b8',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],{left:cx,top:70*s,elType:'stage',seats:0,elLabel:'Palco'}));
+
+  if (!mini) {
+    objs.push(makeGroup([
+      new fabric.Rect({width:260,height:16,fill:'#0d0d2e',stroke:'#3b82f6',strokeWidth:2,rx:2}),
+      ...Array.from({length:13},(_,i)=>new fabric.Rect({width:14,height:10,fill:`hsl(${i*28},80%,50%)`,left:-110+i*20,top:-1,rx:1})),
+    ],{left:cx,top:32,elType:'led_wall',seats:0,elLabel:'Painel LED'}));
+  }
+
+  objs.push(makeGroup([
+    new fabric.Rect({width:28*s,height:52*s,fill:'#0f172a',stroke:'#334155',strokeWidth:1,rx:3}),
+    new fabric.Circle({radius:9*s,fill:'#1e293b',stroke:'#64748b',strokeWidth:1,top:3*s,left:0,originX:'center',originY:'top'}),
+  ],{left:cx-100*s,top:88*s,elType:'pa_main',seats:0,elLabel:'Caixa L'}));
+
+  objs.push(makeGroup([
+    new fabric.Rect({width:28*s,height:52*s,fill:'#0f172a',stroke:'#334155',strokeWidth:1,rx:3}),
+    new fabric.Circle({radius:9*s,fill:'#1e293b',stroke:'#64748b',strokeWidth:1,top:3*s,left:0,originX:'center',originY:'top'}),
+  ],{left:cx+100*s,top:88*s,elType:'pa_main',seats:0,elLabel:'Caixa R'}));
+
+  if (!mini) {
+    objs.push(makeGroup([
+      new fabric.Rect({width:160,height:130,fill:'#e2e8f0',stroke:'#94a3b8',strokeWidth:1.5,rx:3,strokeDashArray:[8,5]}),
+      new fabric.Text('PISTA',{fontSize:13,fill:'#64748b',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:cx,top:215,elType:'dance',seats:0,elLabel:'Pista'}));
+  }
+
+  const rowY = mini ? [155,215] : [345,425];
+  const cols = mini ? [130,220,310,400] : [110,260,420,580,710];
+  const seatList = [8,8,10,10,8];
+  const radList  = [36,36,44,44,36];
+  cols.forEach((x,i) => {
+    rowY.forEach(y => {
+      const s2 = mini ? 0.36 : 1;
+      const r2 = (radList[i]||38)*s2;
+      objs.push(makeGroup([
+        new fabric.Circle({radius:r2,fill:'#d4a96a',stroke:'#8b6340',strokeWidth:1.5}),
+        new fabric.Text(String(seatList[i]||8),{fontSize:10*s2,fill:'#5c3d1e',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+      ],{left:x,top:y,elType:'rt8',seats:seatList[i]||8,elLabel:`Mesa ${i+1}`}));
+    });
+  });
+
+  if (!mini) {
+    objs.push(makeGroup([
+      new fabric.Rect({width:55,height:155,fill:'#92400e',stroke:'#78350f',strokeWidth:1.5,rx:3}),
+      new fabric.Text('BAR',{fontSize:10,fill:'#fde68a',fontWeight:'bold',angle:-90,originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:Math.min(W-40,810),top:300,elType:'bar',seats:0,elLabel:'Bar'}));
+
+    [120,300,480,650].forEach((x,i) => {
+      objs.push(makeGroup([
+        new fabric.Rect({width:18,height:18,fill:'#2d1a4e',stroke:'#7c3aed',strokeWidth:1.5,rx:9}),
+        new fabric.Circle({radius:5,fill:'#a78bfa'}),
+      ],{left:x,top:18,elType:'moving',seats:0,elLabel:'Moving '+i}));
+    });
+  }
+  return objs;
+}
+
+function buildVersaillesPreset(W, H, mini) {
+  const s = mini ? 0.42 : 1;
+  const objs = [];
+  const cx = W / 2;
+
+  objs.push(makeGroup([
+    new fabric.Rect({width:200*s,height:14*s,fill:'#f8fafc',stroke:'#334155',strokeWidth:2}),
+    new fabric.Text('◀ TELA ▶',{fontSize:8*s,fill:'#334155',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],{left:cx,top:30*s,elType:'screen',seats:0,elLabel:'Tela'}));
+
+  if (!mini) {
+    objs.push(makeGroup([
+      new fabric.Rect({width:240,height:14,fill:'#0d0d2e',stroke:'#6366f1',strokeWidth:2,rx:2}),
+      ...Array.from({length:12},(_,i)=>new fabric.Rect({width:14,height:8,fill:`hsl(${240+i*10},70%,55%)`,left:-96+i*18,top:-2,rx:1})),
+    ],{left:cx,top:52,elType:'led_wall',seats:0,elLabel:'Painel LED'}));
+  }
+
+  const bw = 280*s, bh = 70*s;
+  objs.push(makeGroup([
+    new fabric.Rect({width:bw,height:bh,fill:'#d4a96a',stroke:'#8b6340',strokeWidth:1.5,rx:3}),
+    new fabric.Text('Mesa Principal · 14',{fontSize:9*s,fill:'#5c3d1e',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],{left:cx,top:160*s,elType:'long',seats:14,elLabel:'Mesa Principal'}));
+
+  [-200,-100,100,200].forEach((dx,i) => {
+    const r = 36*s;
+    objs.push(makeGroup([
+      new fabric.Circle({radius:r,fill:'#d4a96a',stroke:'#8b6340',strokeWidth:1.5}),
+      new fabric.Text('8',{fontSize:10*s,fill:'#5c3d1e',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:cx+dx,top:280*s,elType:'rt8',seats:8,elLabel:`Mesa ${i+2}`}));
+  });
+
+  if (!mini) {
+    objs.push(makeGroup([
+      new fabric.Rect({width:80,height:40,fill:'#0f172a',stroke:'#334155',strokeWidth:1.5,rx:3}),
+      new fabric.Text('CONSOLE',{fontSize:8,fill:'#94a3b8',originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:80,top:200,elType:'console',seats:0,elLabel:'Mesa de Som'}));
+
+    [80,230,380,530,680,820].forEach((x,i) => {
+      if (x > W - 20) return;
+      objs.push(makeGroup([
+        new fabric.Circle({radius:10,fill:'#1a2a1e',stroke:'#22c55e',strokeWidth:1.5}),
+        new fabric.Circle({radius:5,fill:'#4ade80'}),
+      ],{left:x,top:20,elType:'par',seats:0,elLabel:'Par LED '+i}));
+    });
+  }
+  return objs;
+}
+
+function buildTerracePreset(W, H, mini) {
+  const s = mini ? 0.42 : 1;
+  const objs = [];
+  const cx = W / 2;
+
+  objs.push(makeGroup([
+    new fabric.Rect({width:300*s,height:50*s,fill:'#92400e',stroke:'#78350f',strokeWidth:1.5,rx:4}),
+    new fabric.Text('BAR / BUFFET',{fontSize:11*s,fill:'#fde68a',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],{left:cx,top:50*s,elType:'bar',seats:0,elLabel:'Bar'}));
+
+  const positions = [
+    [140,160],[310,150],[490,170],[650,155],
+    [180,310],[360,320],[540,310],[720,300],
+    [250,440],[470,445],[640,440],
+  ];
+  positions.forEach(([x,y],i) => {
+    if (x > W - 40 || y > H - 40) return;
+    const r = [36,38,34,36,38,36,34,38,36,34,36][i]*s;
+    const seats = [6,8,6,6,8,6,6,8,6,6,6][i];
+    objs.push(makeGroup([
+      new fabric.Circle({radius:r,fill:'#d4a96a',stroke:'#8b6340',strokeWidth:1.5}),
+      new fabric.Text(String(seats),{fontSize:10*s,fill:'#5c3d1e',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:x,top:y,elType:'rt6',seats,elLabel:`Mesa ${i+1}`}));
+  });
+
+  if (!mini) {
+    [40,100,Math.min(760,W-80),Math.min(820,W-40)].forEach((x,i) => {
+      objs.push(makeGroup([
+        new fabric.Circle({radius:18,fill:'#16a34a',stroke:'#15803d',strokeWidth:2}),
+        new fabric.Text('🌿',{fontSize:14,originX:'center',originY:'center',selectable:false,evented:false})
+      ],{left:x,top:[50,510,50,510][i],elType:'plant',seats:0,elLabel:'Planta'}));
+    });
+
+    const stripW = Math.min(700, W - 80);
+    objs.push(makeGroup([
+      new fabric.Rect({width:stripW,height:8,fill:'transparent',stroke:'#fbbf24',strokeWidth:2,strokeDashArray:[4,8]}),
+      ...Array.from({length:Math.floor(stripW/40)},(_,i)=>new fabric.Circle({radius:4,fill:'#fef08a',left:-(stripW/2)+i*40,top:0,originX:'center',originY:'center'})),
+    ],{left:cx,top:22,elType:'led_strip',seats:0,elLabel:'String Lights'}));
+  }
+  return objs;
+}
+
+function buildExecPreset(W, H, mini) {
+  const s = mini ? 0.5 : 1;
+  const objs = [];
+  const cx = W / 2;
+  const cy = H / 2;
+
+  const bw = 320*s, bh = 100*s;
+  objs.push(makeGroup([
+    new fabric.Rect({width:bw,height:bh,fill:'#b8960c',stroke:'#92740a',strokeWidth:2,rx:8}),
+    new fabric.Text('Mesa Diretoria · 14',{fontSize:9*s,fill:'#fff9e6',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],{left:cx,top:cy,elType:'long',seats:14,elLabel:'Mesa Diretoria'}));
+
+  if (!mini) {
+    for (let i = 0; i < 7; i++) {
+      objs.push(makeGroup([new fabric.Rect({width:18,height:18,fill:'#374151',stroke:'#1f2937',strokeWidth:1,rx:3})],
+        {left:cx-150+i*50,top:cy-70,elType:'chair',seats:1,elLabel:'Cadeira '+(i+1)}));
+    }
+    for (let i = 0; i < 7; i++) {
+      objs.push(makeGroup([new fabric.Rect({width:18,height:18,fill:'#374151',stroke:'#1f2937',strokeWidth:1,rx:3})],
+        {left:cx-150+i*50,top:cy+70,elType:'chair',seats:1,elLabel:'Cadeira '+(i+8)}));
+    }
+
+    objs.push(makeGroup([
+      new fabric.Rect({width:110,height:70,fill:'#0f172a',stroke:'#334155',strokeWidth:2,rx:4}),
+      new fabric.Text('📺',{fontSize:22,originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:cx,top:80,elType:'tv',seats:0,elLabel:'TV 75"'}));
+
+    objs.push(makeGroup([
+      new fabric.Rect({width:160,height:14,fill:'#f8fafc',stroke:'#475569',strokeWidth:3}),
+      new fabric.Text('◀ TELA ▶',{fontSize:8,fill:'#334155',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+    ],{left:cx,top:34,elType:'screen',seats:0,elLabel:'Tela de Projeção'}));
+
+    [cx-80, cx, cx+80].forEach((x,i) => {
+      objs.push(makeGroup([
+        new fabric.Circle({radius:8,fill:'#1e293b',stroke:'#475569',strokeWidth:1.5}),
+        new fabric.Rect({width:3,height:16,fill:'#334155',top:6,left:-1.5,originX:'left',originY:'top'}),
+      ],{left:x,top:cy-2,elType:'mic_stand',seats:0,elLabel:'Mic '+(i+1)}));
+    });
+  }
+  return objs;
+}
+
+// ═══════════════════════════════════════════════
+// DRAW HELPERS
+// ═══════════════════════════════════════════════
+function cp() { return { left: CW/2 + rand(-50,50), top: CH/2 + rand(-50,50) }; }
+function rand(a,b) { return Math.floor(Math.random()*(b-a)+a); }
+function cnt(type) { return canvas.getObjects().filter(o => o.elType === type).length; }
+
+function addEl(def) {
+  if (!selRoom) { toast('Selecione uma sala primeiro!','red'); return; }
+  if (def.seats > 0 && selRoom) {
+    const cur = calcCap();
+    if (cur + def.seats > selRoom.cap) { showCapWarning(); return; }
+  }
+  const pos = cp();
+  const n = cnt(def.id);
+  let obj;
+  try { obj = def.draw(def, pos, n); } catch(e) { console.error(e); return; }
+  if (!obj) return;
+  canvas.add(obj);
+  canvas.setActiveObject(obj);
+  canvas.bringToFront(obj);
+  canvas.renderAll();
+  isModified = true;
+  saveHist();
+}
+
+function mkGroup(objs, def, pos, n, extra={}) {
+  const g = new fabric.Group(objs, {
+    left:pos.left, top:pos.top, originX:'center', originY:'center',
+    selectable:true, hasControls:true, hasBorders:true, lockScalingFlip:true, ...extra,
+  });
+  g.elType = def.id; g.seats = def.seats; g.elLabel = def.name + ' ' + (n+1);
+  return g;
+}
+
+function drawRT(def,pos,n) {
+  const r = def.r || 44;
+  return mkGroup([
+    new fabric.Circle({radius:r,fill:'#d4a96a',stroke:'#8b6340',strokeWidth:2}),
+    new fabric.Text(String(def.seats),{fontSize:11,fill:'#5c3d1e',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawRect(def,pos,n) {
+  const w=def.rw||120, h=def.rh||60;
+  return mkGroup([
+    new fabric.Rect({width:w,height:h,fill:'#d4a96a',stroke:'#8b6340',strokeWidth:2,rx:4}),
+    new fabric.Text(String(def.seats)+'px',{fontSize:10,fill:'#5c3d1e',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawChair(def,pos,n) {
+  return mkGroup([new fabric.Rect({width:18,height:18,fill:'#374151',stroke:'#1f2937',strokeWidth:1,rx:3})],def,pos,n);
+}
+function drawStage(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:220,height:80,fill:'#1e293b',stroke:'#475569',strokeWidth:2,rx:4}),
+    new fabric.Text('PALCO',{fontSize:13,fill:'#94a3b8',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawPodium(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:60,height:52,fill:'#334155',stroke:'#475569',strokeWidth:2,rx:3}),
+    new fabric.Text('🎤',{fontSize:16,originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawDance(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:160,height:130,fill:'#e2e8f0',stroke:'#94a3b8',strokeWidth:2,rx:4,strokeDashArray:[8,5]}),
+    new fabric.Text('PISTA',{fontSize:14,fill:'#64748b',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawBar(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:170,height:52,fill:'#92400e',stroke:'#78350f',strokeWidth:2,rx:3}),
+    new fabric.Text('BAR / BUFFET',{fontSize:11,fill:'#fde68a',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawSpeaker(def,pos,n) {
+  const w=def.big?28:22, h=def.big?55:44;
+  return mkGroup([
+    new fabric.Rect({width:w,height:h,fill:'#0f172a',stroke:'#334155',strokeWidth:1.5,rx:3}),
+    new fabric.Circle({radius:8,fill:'#1e293b',stroke:'#64748b',strokeWidth:1,top:-8,originX:'center',originY:'center'}),
+    new fabric.Circle({radius:4,fill:'#94a3b8',top:12,originX:'center',originY:'center'}),
+  ],def,pos,n);
+}
+function drawSub(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:55,height:55,fill:'#0f172a',stroke:'#334155',strokeWidth:2,rx:3}),
+    new fabric.Circle({radius:18,fill:'#1e293b',stroke:'#475569',strokeWidth:2}),
+    new fabric.Text('SUB',{fontSize:8,fill:'#64748b',fontWeight:'bold',originX:'center',originY:'center',top:16,selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawMonitor(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:60,height:24,fill:'#1e293b',stroke:'#334155',strokeWidth:1.5,rx:2}),
+    new fabric.Circle({radius:7,fill:'#0f172a',stroke:'#64748b',strokeWidth:1}),
+  ],def,pos,n);
+}
+function drawConsole(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:85,height:44,fill:'#0f172a',stroke:'#334155',strokeWidth:2,rx:3}),
+    ...Array.from({length:6},(_,i)=>new fabric.Rect({width:8,height:20,fill:'#1e293b',stroke:'#475569',strokeWidth:1,left:-28+i*11,top:-6,rx:1})),
+    new fabric.Text('CONSOLE',{fontSize:7,fill:'#64748b',originX:'center',originY:'center',top:14,selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawMicStand(def,pos,n) {
+  return mkGroup([
+    new fabric.Circle({radius:8,fill:'#1e293b',stroke:'#475569',strokeWidth:1.5}),
+    new fabric.Rect({width:2.5,height:20,fill:'#334155',top:6,originX:'center',originY:'top'}),
+  ],def,pos,n);
+}
+function drawDJBooth(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:90,height:55,fill:'#0f172a',stroke:'#7c3aed',strokeWidth:2,rx:4}),
+    new fabric.Circle({radius:14,fill:'#1e1e3e',stroke:'#a78bfa',strokeWidth:1.5,left:-20}),
+    new fabric.Circle({radius:14,fill:'#1e1e3e',stroke:'#a78bfa',strokeWidth:1.5,left:20}),
+    new fabric.Text('DJ',{fontSize:9,fill:'#c4b5fd',fontWeight:'bold',originX:'center',originY:'center',top:14,selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawLEDWall(def,pos,n) {
+  const cells = Array.from({length:15},(_,i)=>
+    new fabric.Rect({width:16,height:22,fill:`hsl(${i*24},80%,45%)`,left:-112+i*16,rx:1,stroke:'#000',strokeWidth:.5})
+  );
+  return mkGroup([
+    new fabric.Rect({width:260,height:26,fill:'#0d0d2e',stroke:'#3b82f6',strokeWidth:2,rx:2}),
+    ...cells,
+    new fabric.Text('PAINEL LED',{fontSize:7,fill:'#93c5fd',originX:'center',originY:'center',top:18,selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawLEDStrip(def,pos,n) {
+  const dots = Array.from({length:20},(_,i)=>new fabric.Circle({radius:3,fill:`hsl(${i*18},90%,60%)`,left:-120+i*13,top:0}));
+  return mkGroup([
+    new fabric.Rect({width:280,height:8,fill:'transparent',stroke:'#fbbf24',strokeWidth:1.5,strokeDashArray:[4,6]}),
+    ...dots
+  ],def,pos,n);
+}
+function drawMoving(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:20,height:20,fill:'#2d1a4e',stroke:'#7c3aed',strokeWidth:1.5,rx:10}),
+    new fabric.Circle({radius:5,fill:'#a78bfa'}),
+    new fabric.Rect({width:3,height:14,fill:'#7c3aed',top:8,originX:'center',originY:'top'})
+  ],def,pos,n);
+}
+function drawPar(def,pos,n) {
+  return mkGroup([
+    new fabric.Circle({radius:12,fill:'#1a2a1e',stroke:'#22c55e',strokeWidth:1.5}),
+    new fabric.Circle({radius:6,fill:'#4ade80'}),
+  ],def,pos,n);
+}
+function drawGobo(def,pos,n) {
+  return mkGroup([
+    new fabric.Circle({radius:14,fill:'#1e2a4e',stroke:'#6366f1',strokeWidth:1.5}),
+    ...Array.from({length:6},(_,i)=>{
+      const a=i*60*Math.PI/180;
+      return new fabric.Line([0,0,10*Math.cos(a),10*Math.sin(a)],{stroke:'#818cf8',strokeWidth:1.5,originX:'center',originY:'center'});
+    }),
+  ],def,pos,n);
+}
+function drawLaser(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:30,height:16,fill:'#0f0f2e',stroke:'#ef4444',strokeWidth:1.5,rx:3}),
+    new fabric.Text('LASER',{fontSize:7,fill:'#fca5a5',originX:'center',originY:'center',top:10,selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawScreen(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:160,height:14,fill:'#f8fafc',stroke:'#334155',strokeWidth:3}),
+    new fabric.Text('◀ TELA ▶',{fontSize:8,fill:'#334155',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawTrelica(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:320,height:14,fill:'#1a1a2e',stroke:'#475569',strokeWidth:1.5}),
+    ...Array.from({length:9},(_,i)=>{
+      const x=-148+i*37;
+      return new fabric.Line([x,0,x+18,14],{stroke:'#64748b',strokeWidth:1});
+    }),
+    ...Array.from({length:6},(_,i)=>new fabric.Circle({radius:5,fill:'#2d1a4e',stroke:'#7c3aed',strokeWidth:1,left:-120+i*50,top:-8})),
+  ],def,pos,n);
+}
+function drawPlant(def,pos,n) {
+  return mkGroup([
+    new fabric.Circle({radius:18,fill:'#16a34a',stroke:'#15803d',strokeWidth:2}),
+    new fabric.Text('🌿',{fontSize:14,originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawPillar(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:22,height:22,fill:'#94a3b8',stroke:'#64748b',strokeWidth:2}),
+  ],def,pos,n);
+}
+function drawArch(def,pos,n) {
+  const path = new fabric.Path('M-50,40 Q-50,-30 0,-30 Q50,-30 50,40',{fill:'transparent',stroke:'#be123c',strokeWidth:4});
+  return mkGroup([
+    path,
+    new fabric.Text('🌸',{fontSize:12,originX:'center',originY:'center',top:10,selectable:false,evented:false}),
+    new fabric.Text('🌸',{fontSize:10,left:-40,top:20,selectable:false,evented:false}),
+    new fabric.Text('🌸',{fontSize:10,left:40,top:20,selectable:false,evented:false}),
+  ],def,pos,n);
+}
+function drawPhotoBooth(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:65,height:80,fill:'#1c1c3e',stroke:'#818cf8',strokeWidth:2,rx:4}),
+    new fabric.Rect({width:45,height:35,fill:'#0f0f2e',stroke:'#6366f1',strokeWidth:1,top:-16}),
+    new fabric.Circle({radius:7,fill:'#2563eb',top:-12}),
+    new fabric.Text('FOTO BOOTH',{fontSize:7,fill:'#c7d2fe',originX:'center',originY:'center',top:26,selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawReception(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:100,height:45,fill:'#7c3d00',stroke:'#92400e',strokeWidth:2,rx:5}),
+    new fabric.Text('RECEPÇÃO',{fontSize:8,fill:'#fde68a',fontWeight:'bold',originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+function drawWall(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:140,height:16,fill:'#374151',stroke:'#4b5563',strokeWidth:1.5}),
+  ],def,pos,n);
+}
+function drawCarpet(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:60,height:180,fill:'#4c1d95',stroke:'#7c3aed',strokeWidth:1.5,rx:4,opacity:.7}),
+  ],def,pos,n);
+}
+function drawDoor(def,pos,n) {
+  return mkGroup([
+    new fabric.Rect({width:36,height:56,fill:'#1e293b',stroke:'#334155',strokeWidth:2,rx:2}),
+    new fabric.Circle({radius:4,fill:'#d4a96a',left:10,top:0}),
+    new fabric.Text('🚪',{fontSize:18,originX:'center',originY:'center',selectable:false,evented:false})
+  ],def,pos,n);
+}
+
+// ═══════════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════════
+function buildSidebar(tab) {
+  const body = document.getElementById('sb-body');
+  body.innerHTML = '';
+  const cat = CATS[tab];
+  if (!cat) return;
+  cat.items.forEach(def => {
+    const btn = document.createElement('button');
+    btn.className = 'el-btn';
+    const icoBg = def.color + '33';
+    const icoColor = def.color === '#b8960c' ? '#d4a017' : '#8899aa';
+    btn.innerHTML = `
+      <div class="el-icon" style="background:${icoBg};color:${icoColor}">${def.icon}</div>
+      <div class="el-info">
+        <div class="el-name">${def.name}</div>
+        <div class="el-sub">${def.sub}</div>
+      </div>
+    `;
+    btn.onclick = () => addEl(def);
+    body.appendChild(btn);
+  });
+}
+
+function sbTab(name, btnEl) {
+  document.querySelectorAll('.sb-tab').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  buildSidebar(name);
+}
+
+// ═══════════════════════════════════════════════
+// SELECTION
+// ═══════════════════════════════════════════════
+function onSel(e) {
+  const obj = e.selected?.[0];
+  if (!obj || !obj.elType) { document.getElementById('obj-panel').classList.remove('on'); return; }
+  document.getElementById('obj-panel').classList.add('on');
+  document.getElementById('op-name').textContent = obj.elLabel || obj.elType;
+  const sp = document.getElementById('op-seats');
+  if (obj.seats > 0) { sp.style.display = 'inline-flex'; sp.textContent = obj.seats + ' assentos'; }
+  else { sp.style.display = 'none'; }
+  // On mobile, show a quick action toast
+  if (isMobile()) {
+    // Show delete hint
+  }
+}
+
+function rotSel() {
+  const o = canvas.getActiveObject(); if (!o) return;
+  o.set('angle', (o.angle || 0) + 45); canvas.renderAll();
+}
+function dupSel() {
+  const o = canvas.getActiveObject(); if (!o) return;
+  if (o.seats > 0 && selRoom) {
+    const cur = calcCap();
+    if (cur + o.seats > selRoom.cap) { showCapWarning(); return; }
+  }
+  o.clone(cl => {
+    cl.set({left:o.left+25,top:o.top+25,evented:true});
+    cl.elType = o.elType; cl.seats = o.seats; cl.elLabel = o.elLabel + ' (cópia)';
+    canvas.add(cl); canvas.setActiveObject(cl); canvas.renderAll();
+    checkCap(); saveHist();
+  },['elType','seats','elLabel']);
+}
+function delSel() {
+  const o = canvas.getActiveObject(); if (!o) return;
+  canvas.remove(o); canvas.discardActiveObject(); canvas.renderAll();
+  document.getElementById('obj-panel').classList.remove('on');
+  checkCap(); saveHist();
+}
+
+// ═══════════════════════════════════════════════
+// CAPACITY
+// ═══════════════════════════════════════════════
+function calcCap() {
+  let t = 0;
+  canvas.getObjects().forEach(o => { if (o.seats && typeof o.seats === 'number') t += o.seats; });
+  return t;
+}
+
+function updateCapUI() { checkCap(); }
+
+function checkCap() {
+  const t = calcCap();
+  const max = selRoom ? selRoom.cap : 0;
+  const pct = max > 0 ? Math.min(t / max * 100, 100) : 0;
+  const bar = document.getElementById('cap-bar');
+  const txt = document.getElementById('cap-txt');
+  bar.style.width = pct + '%';
+  txt.textContent = `${t} / ${max || '—'}`;
+  if (pct > 90) { bar.style.background = 'var(--red)'; txt.className = 'cap-num over'; }
+  else if (pct > 70) { bar.style.background = '#f59e0b'; txt.className = 'cap-num warn'; }
+  else { bar.style.background = 'var(--green)'; txt.className = 'cap-num ok'; }
+  document.getElementById('cap-overlay').classList.toggle('show', t > max && max > 0);
+}
+
+function showCapWarning() {
+  const warn = document.getElementById('cap-warning');
+  warn.classList.add('show');
+  document.getElementById('canvas-wrap').classList.add('shake');
+  setTimeout(() => {
+    warn.classList.remove('show');
+    document.getElementById('canvas-wrap').classList.remove('shake');
+  }, 2000);
+  toast('🚫 Capacidade máxima atingida! Remova elementos ou mude de sala.', 'red');
+}
+
+// ═══════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════
+function resetRoom() {
+  if (!selRoom) return;
+  if (!confirm(`Reiniciar o layout da "${selRoom.name}"?\nO layout padrão será restaurado.`)) return;
+  loadPreset();
+  toast('Layout restaurado para o padrão da sala.', 'gold');
+}
+
+// ═══════════════════════════════════════════════
+// HISTORY (undo)
+// ═══════════════════════════════════════════════
+function saveHist() {
+  const j = JSON.stringify(canvas.toJSON(['elType','seats','elLabel','_isGrid']));
+  histStack = [...histStack.slice(-24), j];
+}
+function undo() {
+  if (histStack.length < 2) return;
+  histStack.pop();
+  canvas.loadFromJSON(histStack[histStack.length - 1], () => {
+    // Restore grid flags
+    canvas.getObjects().forEach(o => {
+      if (o.excludeFromExport) o._isGrid = true;
+    });
+    canvas.renderAll();
+    checkCap();
+  });
+}
+
+// ═══════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════
+function setupKeys() {
+  window.addEventListener('keydown', e => {
+    if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+    const o = canvas.getActiveObject();
+    if (e.ctrlKey && e.key === 'z') { undo(); return; }
+    if (!o) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { delSel(); return; }
+    const step = e.shiftKey ? 12 : 3;
+    const m = {ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+    if (m[e.key]) {
+      e.preventDefault();
+      o.set({left:o.left+m[e.key][0],top:o.top+m[e.key][1]});
+      o.setCoords(); canvas.renderAll();
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// SAVE & SHARE
+// ═══════════════════════════════════════════════
+function genToken() {
+  return Math.random().toString(36).slice(2,8) + '-' + Math.random().toString(36).slice(2,8);
+}
+
+function buildMsg(token) {
+  const url = 'https://eventbuilder.app/view/' + token;
+  const cap = calcCap();
+  const et = document.querySelector('#f-type')?.value || '';
+  return [
+    'Olá! 👋 Tenho interesse em reservar um espaço para evento.',
+    '',
+    `🏨 *${HOTEL.name}*`,
+    selRoom ? `🏛️ Sala: *${selRoom.name}*` : '',
+    cap > 0 ? `👥 Capacidade estimada: *${cap} pessoas*` : '',
+    et ? `🎉 Tipo de evento: *${et}*` : '',
+    '',
+    '📐 Montei o layout aqui:',
+    `👉 ${url}`,
+    '',
+    'Aguardo retorno para orçamento. Obrigado!',
+  ].filter(l => l !== undefined).join('\n');
+}
+
+function saveShare() {
+  if (!selRoom) { toast('Selecione uma sala primeiro!', 'red'); return; }
+  savedToken = savedToken || genToken();
+  const url = 'https://eventbuilder.app/view/' + savedToken;
+  const cap = calcCap();
+
+  const stats = document.getElementById('share-stats');
+  stats.innerHTML = '';
+  if (cap > 0) stats.innerHTML += `<div class="stat-box"><div class="stat-v ok">${cap}</div><div class="stat-k">Pessoas estimadas</div></div>`;
+  if (selRoom) stats.innerHTML += `<div class="stat-box"><div class="stat-v gold" style="font-size:13px">${selRoom.name}</div><div class="stat-k">Espaço selecionado</div></div>`;
+
+  document.getElementById('share-url-txt').textContent = url;
+  document.getElementById('share-view-a').href = url;
+  const msg = buildMsg(savedToken);
+  document.getElementById('wa-prev-txt').textContent = msg;
+  const waLink = `https://wa.me/${HOTEL.whatsapp}?text=${encodeURIComponent(msg)}`;
+  document.getElementById('share-wa-btn').onclick = () => window.open(waLink, '_blank');
+
+  openModal('share-modal');
+}
+
+function copyUrl() {
+  const url = 'https://eventbuilder.app/view/' + (savedToken || genToken());
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copiado!'; btn.classList.add('done');
+    setTimeout(() => { btn.textContent = '📋 Copiar'; btn.classList.remove('done'); }, 2500);
+    toast('Link copiado!', 'green');
+  }).catch(() => toast('Use Ctrl+C para copiar', 'red'));
+}
+
+// ═══════════════════════════════════════════════
+// LEAD
+// ═══════════════════════════════════════════════
+function openLead() {
+  closeModal('share-modal');
+  document.getElementById('lead-form-wrap').style.display = 'block';
+  document.getElementById('lead-success').style.display = 'none';
+  const cap = calcCap();
+  const tag = document.getElementById('lead-room-tag');
+  tag.innerHTML = selRoom
+    ? `🏛️ <strong>${selRoom.name}</strong>${cap > 0 ? ' · Layout estimado: <strong>' + cap + ' pessoas</strong>' : ''}`
+    : 'Configure seu layout antes de enviar';
+  openModal('lead-modal');
+}
+
+function submitLead() {
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  if (!name || !phone) { toast('Nome e telefone são obrigatórios', 'red'); return; }
+
+  savedToken = savedToken || genToken();
+  const msg = buildMsg(savedToken);
+  const waLink = `https://wa.me/${HOTEL.whatsapp}?text=${encodeURIComponent(msg)}`;
+
+  document.getElementById('lead-form-wrap').style.display = 'none';
+  const cap = calcCap();
+  document.getElementById('suc-room-info').innerHTML = selRoom
+    ? `🏛️ ${selRoom.name}${cap > 0 ? ' · ' + cap + ' pessoas estimadas' : ''}<br>👤 ${name} · 📱 ${phone}`
+    : 'Layout salvo com sucesso';
+  document.getElementById('suc-wa-btn').onclick = () => window.open(waLink, '_blank');
+  document.getElementById('lead-success').style.display = 'block';
+  toast('Lead salvo! WhatsApp pronto.', 'green');
+  setTimeout(() => window.open(waLink, '_blank'), 700);
+}
+
+// ═══════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('on'); }
+function closeModal(id) { document.getElementById(id).classList.remove('on'); }
+document.querySelectorAll('.modal-back').forEach(b => {
+  b.addEventListener('click', e => { if (e.target === b) b.classList.remove('on'); });
+});
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+let toastTimer;
+function toast(msg, type='gold') {
+  clearTimeout(toastTimer);
+  const el = document.getElementById('toast');
+  const dot = document.getElementById('t-dot');
+  document.getElementById('t-txt').textContent = msg;
+  dot.style.background = type === 'green' ? 'var(--green)' : type === 'red' ? 'var(--red)' : 'var(--gold2)';
+  el.classList.add('show');
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ═══════════════════════════════════════════════
+// TUTORIAL
+// ═══════════════════════════════════════════════
+const TUTORIAL_STEPS = [
+  {icon:'🎨',title:'Bem-vindo ao EventBuilder!',text:'Configure o layout do seu evento de forma visual.\nArraste elementos, posicione mesas e adicione iluminação!',pos:'center'},
+  {icon:'🏛️',title:'Layout Pré-montado',text:'Cada sala já vem com um layout sugerido.\nEdite à vontade ou reinicie para voltar ao padrão.',highlight:'canvas-wrap',pos:'right'},
+  {icon:'🪑',title:'Adicione Elementos',text:'Clique nos elementos no painel para adicionar ao canvas.\nUse as 4 abas: Móveis, Áudio, Iluminação e Estrutura.',highlight:'sidebar',pos:'right'},
+  {icon:'👥',title:'Controle de Capacidade',text:'A barra no topo mostra quantas pessoas cabem.\nUltrapassar o limite bloqueia novos assentos automaticamente!',highlight:'cap-meter',pos:'bottom'},
+  {icon:'💬',title:'Envie para o Hotel',text:'Quando pronto, clique em "WhatsApp" ou "Compartilhar".\nO hotel recebe seu layout + mensagem personalizada.',pos:'center',last:true},
+];
+let tutStep = 0;
+
+function openTutorial() {
+  tutStep = 0;
+  document.getElementById('tutorial').classList.add('on');
+  showTutStep();
+}
+function closeTutorial() {
+  document.getElementById('tutorial').classList.remove('on');
+  localStorage.setItem('eb_tutdone', '1');
+}
+function tutNext() {
+  tutStep++;
+  if (tutStep >= TUTORIAL_STEPS.length) { closeTutorial(); return; }
+  showTutStep();
+}
+function showTutStep() {
+  const s = TUTORIAL_STEPS[tutStep];
+  const card = document.getElementById('tut-card');
+  const total = TUTORIAL_STEPS.length;
+  document.getElementById('tut-step').textContent = `Passo ${tutStep+1} de ${total}`;
+  document.getElementById('tut-icon').textContent = s.icon;
+  document.getElementById('tut-title').textContent = s.title;
+  document.getElementById('tut-text').textContent = s.text;
+  document.getElementById('tut-next-btn').textContent = s.last ? 'Começar! 🚀' : 'Próximo →';
+  const dots = document.getElementById('tut-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'tut-dot' + (i === tutStep ? ' a' : '');
+    dots.appendChild(d);
+  }
+
+  // On mobile, always center
+  if (isMobile() || s.pos === 'center') {
+    card.style.top = '50%'; card.style.left = '50%';
+    card.style.transform = 'translate(-50%,-50%)';
+  } else if (s.pos === 'right') {
+    card.style.top = '50%'; card.style.left = '220px';
+    card.style.transform = 'translateY(-50%)';
+  } else if (s.pos === 'bottom') {
+    card.style.top = '70px'; card.style.left = '50%';
+    card.style.transform = 'translateX(-50%)';
+  }
+
+  const hl = document.getElementById('tut-highlight');
+  if (s.highlight && !isMobile()) {
+    const el = document.getElementById(s.highlight);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      hl.style.display = 'block';
+      hl.style.left = (r.left-4)+'px'; hl.style.top = (r.top-4)+'px';
+      hl.style.width = (r.width+8)+'px'; hl.style.height = (r.height+8)+'px';
+    }
+  } else {
+    hl.style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+</script>
+</body>
+</html>
